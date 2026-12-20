@@ -53,7 +53,7 @@ The adapter trained for three epochs on one A100 with rank 16 and a single seed.
 
 ### Phase 2 development inference
 
-Run the untuned BF16 model on an L4. Compare 63 responses before and 63 after applying the JSON grammar. In the first run 27 of 30 failures involved citation syntax. Grouping delimiters with natural whitespace avoided list saturation observed in an initial constrained attempt. The three final arms used identical prompts across decoding conditions.
+We ran the untuned BF16 model on an L4. We compared 63 responses before and 63 after applying the JSON grammar. In the first run 27 of 30 failures involved citation syntax. Grouping delimiters with natural whitespace avoided list saturation observed in an initial constrained attempt. The three final arms used identical prompts across decoding conditions.
 
 | Prompt | Valid before → after, of 21 | Strict matches before → after, of 11 | After, macro-F1 |
 |---|---:|---:|---:|
@@ -75,15 +75,35 @@ The first policy accepted nothing. All 21 responses expressed uncertainty, and t
 
 Of seven accepts, four matched supported targets and three lacked supported targets. The known mismatch went to review. The corrected composite still requires an empirical check of reliability.
 
-## Donor-grouped calibration plan
+## Donor-grouped calibration results
 
-Use only the 71 supported training clusters for supervised fitting. Run the frozen uncertainty-aware prompt and untuned checkpoint once per case. No reference targets enter prompts. In each of 11 folds, hold out all clusters of one contributing donor, rebuild the retrieval percentiles without that donor, and estimate a regularized logistic curve relating the composite score to broad-lineage agreement. Weight donors equally during fitting. Compare out-of-fold Brier loss with the raw score and a constant training agreement baseline. Report the number of mismatches and any single-outcome folds.
+The frozen uncertainty-aware model produced 71 valid training predictions on a Colab L4. Targets stayed local. All prompt hashes, label token paths and probability distributions were verified. The runtime was deleted. Neither the SLM nor its predictions were changed by fitting the calibration curve.
 
-Refit on training data and apply once to the stored 21 development responses and corrected probabilities. Keep thresholds and independent caution flags fixed. Report coverage on 21, agreement and probability error on 11, and the disposition of the remaining ten separately. Fitting a curve changes routing, not the predicted labels. Sparse errors limit interpretation.
+We held out each of the 11 contributing training donors in turn. All clusters from that donor were excluded from the retrieval percentile reference, including cases without targets. The curve used only supported labels and gave each fitting donor equal total weight. We fitted an intercept and a nonnegative slope on the standardized composite score, with a penalty of half the squared slope. All 11 fitting partitions contained both matches and mismatches. A constant comparator used the donor-weighted training agreement rate with Jeffreys smoothing. The final curve used all 71 supported training cases. The stored development responses and aligned probabilities were evaluated with the existing thresholds and evidence flags.
+
+**Brier score** is the mean squared difference between predicted probability of broad-lineage agreement and observed agreement. Lower is better. Raw scores are the previous uncalibrated v2 composite. Results below weight each scored cluster equally.
+
+| Evaluation | Matches | Raw | Constant | Calibrated |
+|---|---:|---:|---:|---:|
+| Training, held-out donors | 67/71 | 0.0607 | 0.0554 | 0.0343 |
+| Development, supported targets | 10/11 | 0.0689 | 0.0853 | 0.0134 |
+
+Averaging Brier scores equally across donors, training loss fell from 0.0578 to 0.0208 and development loss from 0.0708 to 0.0123. Loss improved for ten of eleven training donors and all three development donors with targets. The fourth development donor contributed only to routing.
+
+| Cases and scoring rule | Accept | Review | Abstain | Accepted with supported target |
+|---|---:|---:|---:|---:|
+| Training held-out, raw | 42 | 28 | 1 | 42/42 matched |
+| Training held-out, calibrated | 46 | 24 | 1 | 46/46 matched |
+| Development, raw | 7 | 14 | 0 | 4/4 matched |
+| Development, calibrated | 7 | 13 | 1 | 4/4 matched |
+
+The same seven development clusters were accepted (33.3%). Three lacked supported targets. Seven other unsupported clusters stayed in review. The sole known error, a myeloid target predicted as neuroendocrine, moved from review to abstention as its score fell from 0.488 to 0.377. Nineteen of 21 calibrated scores reached 0.75, but objective caution flags blocked 12 of them. Ten of the 13 review cases had evidence disagreement. Calibration improved squared error without increasing development coverage.
+
+**Interpretation.** Four training errors came from only two donors. One development error cannot establish reliable tail probabilities. The curve estimates agreement for marker-supported cases. Applying it to unresolved clusters is exploratory, and their acceptance cannot be counted as evidence of correctness. The development set informed earlier policy changes. Keep caution flags in place pending an independent evaluation.
 
 ## Remaining research and publication work
 
-1. Evaluate calibration and compare SLM decisions with direct centroid, neighbor and marker rules under equal review budgets. Report paired changes, donor effects, failure modes and risk versus coverage.
+1. Replicate calibration on independent donors and compare SLM decisions with direct centroid, neighbor and marker rules under equal review budgets. Report paired changes, donor effects, failure modes and risk versus coverage.
 2. Investigate systematic errors by lineage, capture method, marker availability and donor. Check atlas overlap and obtain independent evidence for unresolved cases where possible. Record unresolved outcomes explicitly.
 3. Freeze the primary comparison before independent evaluation. Repeat any selected training recipe across seeds and measure end-to-end compute, including reference setup, retrieval and fallback. Preserve the four reserved donors pending separate authorization.
 4. Consider new neuroblastoma cohorts, osteosarcoma, larger open-weight models, active learning and multimodal evidence only where they address a specific remaining question.
