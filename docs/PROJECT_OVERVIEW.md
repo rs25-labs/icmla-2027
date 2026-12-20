@@ -18,7 +18,7 @@ We started with [ScPCA neuroblastoma project SCPCP000004](https://scpca.alexslem
 |---|---:|---:|---:|---:|---:|
 | Training | 12 | 41,406 | 101 | 71 from 11 donors | 30 |
 | Development | 4 | 13,674 | 21 | 11 from 3 donors | 10 |
-| Reserved | 4 | Unexamined in this study | — | — | — |
+| Internal holdout | 4 | 42,927 | 67 | 54 from 4 donors | 13 |
 
 All 21 development clusters count toward coverage and workflow failures. Only the 11 supported targets count toward reference agreement. Six of those 11 came from one donor. Development results have informed design decisions, so they are exploratory. Historical work also informed this project. Audit previous exposure before using any cohort as independent confirmation.
 
@@ -99,11 +99,11 @@ Averaging Brier scores equally across donors, training loss fell from 0.0578 to 
 
 The same seven development clusters were accepted (33.3%). Three lacked supported targets. Seven other unsupported clusters stayed in review. The sole known error, a myeloid target predicted as neuroendocrine, moved from review to abstention as its score fell from 0.488 to 0.377. Nineteen of 21 calibrated scores reached 0.75, but objective caution flags blocked 12 of them. Ten of the 13 review cases had evidence disagreement. Calibration improved squared error without increasing development coverage.
 
-**Interpretation.** Four training errors came from only two donors. One development error cannot establish reliable tail probabilities. The curve estimates agreement for marker-supported cases. Applying it to unresolved clusters is exploratory, and their acceptance cannot be counted as evidence of correctness. The development set informed earlier policy changes. Keep caution flags in place pending an independent evaluation.
+**Interpretation.** Four training errors came from only two donors. One development error cannot establish reliable tail probabilities. The curve estimates agreement for marker-supported cases. Applying it to unresolved clusters is exploratory, and their acceptance cannot be counted as evidence of correctness. The development set informed earlier policy changes. The combined policy below retains the caution flags with two specified exceptions.
 
 ## Frozen decision policy · combined-v1
 
-**Status.** The [policy manifest](combined-v1.json) fixes the checkpoint, constrained uncertainty-aware prompt implementation, atlas indexes, broad mapping, training percentile reference, fitted curve and decision rules. The local read-only snapshot holds the source and reference files identified by the manifest. The four reserved donors have not been evaluated in this study. A later change requires a new version and a separate analysis.
+**Status.** The [policy manifest](combined-v1.json) fixes the checkpoint, constrained uncertainty-aware prompt implementation, atlas indexes, broad mapping, training percentile reference, fitted curve and decision rules. The local read-only snapshot holds the source and reference files identified by the manifest. The four-donor evaluation used this frozen version. A later change requires a new version and a separate analysis.
 
 For a named resolved prediction, let x be the v2 composite after its uncertainty penalty. Use the final training fit from the manifest. The probability of matching the computational lineage is estimated by applying the logistic function to intercept + slope × (x − center) / scale. Use full precision. Unknown, unresolved lineage or missing score triggers abstention. Below 0.45 abstain. From 0.45 to below 0.75 review. At 0.75 and above accept the broad lineage if no objective flags remain. The subtype stays provisional. Self-reported uncertainty incurs the existing penalty once.
 
@@ -123,13 +123,32 @@ Two exceptions apply at or above 0.75. Each requires exactly one objective block
 
 Training uses donor-held-out scores. All 55 training accepts matched their computational targets. Development acceptance rose from 33.3% to 47.6%. Two additional myeloid calls matched their targets. The added stromal/mesenchymal call had no supported target. Ten development clusters stayed in review and the known mismatch remained an abstention. These decisions were designed using the same results. Independent confirmation of reliability remains open.
 
+## Four-donor internal holdout
+
+**The combined policy accepted two additional clusters, both matching supported broad lineages.** It met the [prespecified criterion](FOUR_DONOR_EVALUATION.md). Both gains came from the largest donor by cluster count (32 of 67), so evidence for improvement across donors is limited.
+
+Six samples from seven libraries yielded 48,333 cells or nuclei. Excluding 5,406 doublets left 42,927 observations. All 67 clusters received one valid constrained prediction from untuned Nemotron 4B. The same predictions and training calibration were used for all four rules. Decisions were locked before joining reference outcomes.
+
+| Policy | Accepted / 67 | Coverage | Review | Abstain | Matches / supported accepts | Unverified accepts |
+|---|---:|---:|---:|---:|---:|---:|
+| Previous calibrated | 41 | 61.2% | 17 | 9 | 37/37 | 4 |
+| Stable cutoff alone | 41 | 61.2% | 17 | 9 | 37/37 | 4 |
+| Within-lineage alone | 43 | 64.2% | 15 | 9 | 39/39 | 4 |
+| Combined-v1 | 43 | 64.2% | 15 | 9 | 39/39 | 4 |
+
+Pooled coverage rose **2.99 percentage points**. Weighting the four donors equally, coverage rose from 61.98% to 63.54% (+1.56 points). Within-lineage agreement moved one myeloid and one T-lymphoid prediction from review to acceptance. Subtypes remain provisional. Twelve clusters fell below 80% reference agreement and one failed marker support. All policies accepted the same four below-threshold cases. Their correctness remains unknown.
+
+Across all 54 supported targets, broad agreement was **50/54 (92.6%)** and macro-F1 was **0.971** across seven represented lineages. All four misses were Unknown predictions on endothelial targets (8/12 matched). The other lineages matched 42/42. On the 50 scored supported predictions, Brier score fell from 0.0515 to 0.0106 after calibration. All 50 matched, so this subset cannot show whether calibration identifies wrong named predictions. Four Unknown calls lacked scores.
+
+The holdout adapter reproduced all 21 archived development prompts exactly. One Unknown response at a neighbor tie lacked flags for a consistency check. The adapter applied mandatory abstention before named-label tie checks for every policy. No thresholds changed. L4 generation took 593 seconds with 16.03 GiB peak memory. CPU subsetting, classification, transfer and reconciliation took about 68 minutes excluding setup and file transfers. Both runtimes were deleted after output verification.
+
+**Limits on independence.** The four donors were separate from training and development, but all 67 case IDs appeared in earlier GTC test artifacts. Only IDs were checked there. Biological donor overlap with NBAtlas remains unresolved. Retrieval and computational targets share NBAtlas. The observed agreement cannot establish expert-level accuracy or external generalization.
+
 ## Remaining research and publication work
 
-Next up is the [four-donor evaluation plan](FOUR_DONOR_EVALUATION.md). Execution is pending.
-
-1. Replicate calibration on independent donors and compare SLM decisions with direct centroid, neighbor and marker rules under equal review budgets. Report paired changes, donor effects, failure modes and risk versus coverage.
+1. Evaluate combined-v1 unchanged on an external neuroblastoma cohort with independent labels and documented donor provenance. Compare the SLM with direct centroid, neighbor and marker rules under equal review budgets. Report paired changes, donor effects, failure modes and risk versus coverage.
 2. Investigate systematic errors by lineage, capture method, marker availability and donor. Check atlas overlap and obtain independent evidence for unresolved cases where possible. Record unresolved outcomes explicitly.
-3. Evaluate the frozen comparison without changing thresholds. Repeat any selected training recipe across seeds and measure end-to-end compute, including reference setup, retrieval and fallback. Preserve the four reserved donors pending separate authorization.
+3. Repeat any selected training recipe across seeds and measure end-to-end compute, including reference setup, retrieval and fallback. Reserve fresh data for any subsequent policy changes.
 4. Consider new neuroblastoma cohorts, osteosarcoma, larger open-weight models, active learning and multimodal evidence only where they address a specific remaining question.
 5. Package reviewed source and synthetic examples, verify data and model licenses, then prepare an anonymized IEEE manuscript for [ICMLA 2027](https://www.icmla-conference.org/icmla27/). Recheck requirements before submission.
 

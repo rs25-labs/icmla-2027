@@ -1,8 +1,8 @@
 # Four-donor evaluation plan
 
-**Status — planned only.** [Frozen combined-v1 manifest](https://github.com/rs25-labs/icmla-2027/blob/37e00a797b4bf3627a25dea4f9fac9f6814b098b/docs/combined-v1.json) · [Project overview](PROJECT_OVERVIEW.md)
+**Completed as an internal holdout.** [Results and limitations](PROJECT_OVERVIEW.md#four-donor-internal-holdout). Original plan below. [Frozen combined-v1 manifest](https://github.com/rs25-labs/icmla-2027/blob/37e00a797b4bf3627a25dea4f9fac9f6814b098b/docs/combined-v1.json) · [Project overview](PROJECT_OVERVIEW.md)
 
-**Question.** Does allowing within-lineage agreement and stable cutoff ties increase automatic broad-lineage coverage without adding observed disagreement with supported computational targets? No test outcomes or cluster counts informed this plan. Execution requires a separate go-ahead.
+**Question.** Does allowing within-lineage agreement and stable cutoff ties increase automatic broad-lineage coverage without adding observed disagreement with supported computational targets? No test outcomes or cluster counts informed this plan. Execution was authorized separately.
 
 ## 1. Establish the evaluation boundary
 
