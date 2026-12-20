@@ -1,0 +1,94 @@
+# Project overview
+
+**ICMLA 2027 · Evidence-guided annotation of pediatric cancer single-cell data**
+
+## Research goal
+
+Can a small, open-weight language model help researchers annotate single-cell clusters, inspect the supporting evidence and recognize when the evidence is too weak to rely on? The longer-term goal is a workflow where a researcher selects a dataset, supplies domain knowledge and reviews candidate labels without writing the analysis pipeline. The current system is a research prototype.
+
+The primary endpoint is agreement with a reproducible computational reference at broad lineage level. With no comprehensive expert annotations available, the study keeps the computational origin of the labels explicit. A plausible prediction on an unresolved cluster is a hypothesis. Biological correctness, clinical utility and researcher time savings require separate evidence.
+
+The [original research brief](../README.md) records the starting hypotheses. The [implementation record](IMPLEMENTATION.md) covers the workflow through offline prompt validation. This overview includes subsequent inference and scoring experiments.
+
+## Scope and study design
+
+We started with [ScPCA neuroblastoma project SCPCP000004](https://scpca.alexslemonade.org/projects/SCPCP000004) because the earlier project had already produced sample-specific expression clusters and a donor split. The unit of prediction is a cluster. The independent sampling unit is a donor. All derived material from one donor belongs together. We deferred additional cancers and larger model comparisons until the central question can be evaluated on one cohort.
+
+| Partition | Donors | Eligible cells or nuclei | Clusters | Supported broad targets | Other clusters |
+|---|---:|---:|---:|---:|---:|
+| Training | 12 | 41,406 | 101 | 71 from 11 donors | 30 |
+| Development | 4 | 13,674 | 21 | 11 from 3 donors | 10 |
+| Reserved | 4 | Unexamined in this study | — | — | — |
+
+All 21 development clusters count toward coverage and workflow failures. Only the 11 supported targets count toward reference agreement. Six of those 11 came from one donor. Development results have informed design decisions, so they are exploratory. Historical work also informed this project. Audit previous exposure before using any cohort as independent confirmation.
+
+## How the system works
+
+1. **Prepare the reference.** Use the original R and Python components of [OpenScPCA](https://github.com/AlexsLemonade/OpenScPCA-analysis/tree/66257cdcfb81a06cc13fdd98d58359119f0edf5a/analyses/cell-type-neuroblastoma-04) with processed and merged R objects, pinned software and verified NBAtlas v3 files. The [one-donor notebook](../notebooks/01_OpenScPCA_One_Donor.ipynb) demonstrates the starting point. SingleR, scANVI transfer and ScPCA consensus feed the upstream reconciliation rules. Preserve the 0.75 scANVI cutoff. Cache the fitted reference and adapt each donor independently.
+2. **Construct cluster targets.** Join unique cell identifiers to expression-derived Leiden clusters. Exclude 7,016 preflagged doublets from 62,096 processed observations. Require 80% broad-lineage support among all eligible observations, including unresolved cells in the denominator. Screen expression of at least two lineage markers and compare with the rest of the sample. The exploratory screen was defined after the first donor. Of 122 clusters, 33 missed the agreement cutoff and seven more required marker review. Retain all 40 for deferral research.
+3. **Separate inputs and scoring.** Local DuckDB databases keep the complete audit trail separate from expression-only inputs. Cluster evidence includes QC, 50 ordered genes, detection fractions, differential-expression statistics and 43 measured panel genes. RGS5 was unavailable because of ambiguous mapping. Preserve missing values separately from observed zeros. Clinical metadata and full cluster expression vectors remain incomplete.
+4. **Retrieve evidence.** Extract cell-weighted profiles from 359,793 atlas cells, 42,413 genes, 68 patient identifiers and seven studies. Normalize counts to 10,000 per cell before log1p. Search the 43 shared genes by cosine, return five fine and five broad candidates, and use FAISS to retrieve 20 individual neighbors. Add patient diversity and weighted Jaccard overlap with type-specific marker sets. The 2,000-gene cell index and full-gene profiles are available for richer queries.
+5. **Render and decode.** Each packet contains evidence and disagreement diagnostics. The model sees a restricted view without sample IDs, scoring targets or pilot predictions. The three prompt variants isolate ranked genes, additional evidence and uncertainty instructions. Constrained decoding limits choices to 24 fine atlas labels or Unknown, alternatives, valid evidence keys and uncertainty reasons. Map fine predictions to broad lineages locally. Schema compliance alone cannot establish citation relevance.
+6. **Estimate reliability.** Calculate conditional probabilities over legal next tokens at label branches. Sum corresponding leaves by lineage. Combine the model term (30%), centroid and margin (25%), neighbor support and diversity (20%) and marker overlap (25%). Version 2 converts retrieval components to percentiles of training candidates. It deducts 0.02 once for self-reported uncertainty. Missing evidence, disagreement, ties and other objective caution flags block automatic acceptance. Below 0.45 abstain. At 0.75 or above with no blocking flags accept. Otherwise review. These thresholds are provisional.
+
+## Findings and decisions
+
+### Reference quality and retrieval
+
+In the first 330-cell comparison, moving from the smoke reference to full NBAtlas reduced Unknown calls from 197 to 23 with unchanged rules. The full workflow yielded six supported clusters on the first donor, 40 on the first five and 71 across 12 training donors. This motivated reference reuse.
+
+In an internal leave-one-atlas-patient-out benchmark of 568 patient-by-type groups, the 43-gene panel achieved 79.6% top-one and 97.5% top-five retrieval. Top-one results were 77.8% for 2,000 genes and 71.3% for the full atlas gene set. These groups were defined by atlas labels. In project clusters, 118 of 122 had some marker overlap and 22 had disagreement between centroid and neighbor leaders. NBAtlas also informed the computational targets, so retrieval and evaluation share a source.
+
+### Phase 1 feasibility
+
+The three arms used 71 supported training examples and the same 11 supported development targets. The inputs combined 30 ranked genes and panel summaries. Nemotron used seven fixed broad choices.
+
+| Method | Matches | Macro-F1 |
+|---|---:|---:|
+| Logistic regression | 11/11 | 1.000 |
+| Untuned Nemotron 3 Nano 4B | 5/11 | 0.167 |
+| Nemotron 4B with LoRA | 11/11 | 1.000 |
+
+The adapter trained for three epochs on one A100 with rank 16 and a single seed. It tied the linear comparator. This finding shifted the emphasis to what an evidence-guided SLM adds on ambiguous cases and whether it can flag unreliable answers.
+
+### Phase 2 development inference
+
+Run the untuned BF16 model on an L4. Compare 63 responses before and 63 after applying the JSON grammar. In the first run 27 of 30 failures involved citation syntax. Grouping delimiters with natural whitespace avoided list saturation observed in an initial constrained attempt. The three final arms used identical prompts across decoding conditions.
+
+| Prompt | Valid before → after, of 21 | Strict matches before → after, of 11 | After, macro-F1 |
+|---|---:|---:|---:|
+| Gene-only | 6 → 21 | 1 → 5 | 0.156 |
+| Evidence-enriched | 20 → 21 | 10 → 10 | 0.927 |
+| Uncertainty-aware | 7 → 21 | 2 → 10 | 0.927 |
+
+Strict scoring counts invalid responses as misses. Ignoring invalid evidence fields, the original label-only matches were 5, 10 and 9. Much of the gain came from producing usable responses. Both constrained evidence arms made the same broad error, calling a myeloid target neuroendocrine. Phase 1 and Phase 2 have different inputs and vocabularies.
+
+### Confidence revisions before fitting
+
+The first policy accepted nothing. All 21 responses expressed uncertainty, and the highest score was 0.725. The initial probability routine used a different JSON prefix and tended to favor NE. Replacing its scoring path with the decoder's exact branch structure made the leading probability agree with the generated label in 21/21 cases, up from 12/21. Mean probability assigned to the predicted lineage rose from 60.4% to 80.7%. This is an internal consistency check.
+
+| Policy on the same 21 predictions | Accept | Review | Abstain |
+|---|---:|---:|---:|
+| Original | 0 | 14 | 7 |
+| Revised evidence scaling and soft penalty, old probabilities | 4 | 17 | 0 |
+| Revised with corrected probabilities | 7 | 14 | 0 |
+
+Of seven accepts, four matched supported targets and three lacked supported targets. The known mismatch went to review. The corrected composite still requires an empirical check of reliability.
+
+## Donor-grouped calibration plan
+
+Use only the 71 supported training clusters for supervised fitting. Run the frozen uncertainty-aware prompt and untuned checkpoint once per case. No reference targets enter prompts. In each of 11 folds, hold out all clusters of one contributing donor, rebuild the retrieval percentiles without that donor, and estimate a regularized logistic curve relating the composite score to broad-lineage agreement. Weight donors equally during fitting. Compare out-of-fold Brier loss with the raw score and a constant training agreement baseline. Report the number of mismatches and any single-outcome folds.
+
+Refit on training data and apply once to the stored 21 development responses and corrected probabilities. Keep thresholds and independent caution flags fixed. Report coverage on 21, agreement and probability error on 11, and the disposition of the remaining ten separately. Fitting a curve changes routing, not the predicted labels. Sparse errors limit interpretation.
+
+## Remaining research and publication work
+
+1. Evaluate calibration and compare SLM decisions with direct centroid, neighbor and marker rules under equal review budgets. Report paired changes, donor effects, failure modes and risk versus coverage.
+2. Investigate systematic errors by lineage, capture method, marker availability and donor. Check atlas overlap and obtain independent evidence for unresolved cases where possible. Record unresolved outcomes explicitly.
+3. Freeze the primary comparison before independent evaluation. Repeat any selected training recipe across seeds and measure end-to-end compute, including reference setup, retrieval and fallback. Preserve the four reserved donors pending separate authorization.
+4. Consider new neuroblastoma cohorts, osteosarcoma, larger open-weight models, active learning and multimodal evidence only where they address a specific remaining question.
+5. Package reviewed source and synthetic examples, verify data and model licenses, then prepare an anonymized IEEE manuscript for [ICMLA 2027](https://www.icmla-conference.org/icmla27/). Recheck requirements before submission.
+
+## Reproducibility and privacy
+
+The GitHub documentation includes aggregate results and links to the starting notebook. Subsequent scripts, environments, manifests, case-level data, adapters and predictions reside in the local working project. A fresh clone alone cannot reproduce the full study. Colab runs use only the authorized inputs for the task. Keep credentials, donor-level records and private artifacts out of releases. No manuscript has been submitted.

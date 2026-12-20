@@ -2,9 +2,9 @@
 
 **Working title — Can a 4B Language Model Reproduce Reference-Based Single-Cell Annotation in Pediatric Cancer?**
 
-**[Current implementation record and remaining work](docs/IMPLEMENTATION.md)**
+**[Project overview and latest results](docs/PROJECT_OVERVIEW.md)** · [Implementation through prompt validation](docs/IMPLEMENTATION.md)
 
-The feasibility pilot is complete. Phase 2 has reached offline prompt validation. The original planning brief below is preserved for context.
+The feasibility pilot, development inference and corrected probability scoring are complete. The original planning brief below is preserved for context.
 
 **Original plan — 19 December 2026.** Target the ICMLA main conference regular paper. At the time of this brief, only the historical neuroblastoma study had results. The pilot design below was a proposal for approval. No new experiments, GPU purchases or conference submissions are authorized by this document.
 
