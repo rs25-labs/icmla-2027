@@ -101,11 +101,33 @@ The same seven development clusters were accepted (33.3%). Three lacked supporte
 
 **Interpretation.** Four training errors came from only two donors. One development error cannot establish reliable tail probabilities. The curve estimates agreement for marker-supported cases. Applying it to unresolved clusters is exploratory, and their acceptance cannot be counted as evidence of correctness. The development set informed earlier policy changes. Keep caution flags in place pending an independent evaluation.
 
+## Frozen decision policy · combined-v1
+
+**Status.** The [policy manifest](combined-v1.json) fixes the checkpoint, constrained uncertainty-aware prompt implementation, atlas indexes, broad mapping, training percentile reference, fitted curve and decision rules. The local read-only snapshot holds the source and reference files identified by the manifest. The four reserved donors have not been evaluated in this study. A later change requires a new version and a separate analysis.
+
+For a named resolved prediction, let x be the v2 composite after its uncertainty penalty. Use the final training fit from the manifest. The probability of matching the computational lineage is estimated by applying the logistic function to intercept + slope × (x − center) / scale. Use full precision. Unknown, unresolved lineage or missing score triggers abstention. Below 0.45 abstain. From 0.45 to below 0.75 review. At 0.75 and above accept the broad lineage if no objective flags remain. The subtype stays provisional. Self-reported uncertainty incurs the existing penalty once.
+
+Two exceptions apply at or above 0.75. Each requires exactly one objective blocker. Never stack them.
+
+- **Within-lineage disagreement.** If disagreement alone blocks acceptance, the model, leading centroid and leading marker hit must map to the same lineage, supported by at least 11 of 20 neighbors.
+- **Stable cutoff.** If the only blocker is a tie at the neighbor cutoff, require a unique vote leader matching the prediction and concordant centroid and marker evidence. At least 11 votes for the lineage from at least three reference patients must remain strictly above the 20th cosine plus 0.000001. A tie for the leading vote stays under review.
+
+### Retrospective routing comparison
+
+| Rule | Training accepts /71 | Development accepts /21 | Supported development matches among accepts | Unverified development accepts |
+|---|---:|---:|---:|---:|
+| Previous calibrated rule | 46 | 7 | 4 | 3 |
+| Within-lineage exception alone | 52 | 9 | 6 | 3 |
+| Stable cutoff alone | 49 | 8 | 4 | 4 |
+| Frozen combined rule | 55 | 10 | 6 | 4 |
+
+Training uses donor-held-out scores. All 55 training accepts matched their computational targets. Development acceptance rose from 33.3% to 47.6%. Two additional myeloid calls matched their targets. The added stromal/mesenchymal call had no supported target. Ten development clusters stayed in review and the known mismatch remained an abstention. These decisions were designed using the same results. Independent confirmation of reliability remains open.
+
 ## Remaining research and publication work
 
 1. Replicate calibration on independent donors and compare SLM decisions with direct centroid, neighbor and marker rules under equal review budgets. Report paired changes, donor effects, failure modes and risk versus coverage.
 2. Investigate systematic errors by lineage, capture method, marker availability and donor. Check atlas overlap and obtain independent evidence for unresolved cases where possible. Record unresolved outcomes explicitly.
-3. Freeze the primary comparison before independent evaluation. Repeat any selected training recipe across seeds and measure end-to-end compute, including reference setup, retrieval and fallback. Preserve the four reserved donors pending separate authorization.
+3. Evaluate the frozen comparison without changing thresholds. Repeat any selected training recipe across seeds and measure end-to-end compute, including reference setup, retrieval and fallback. Preserve the four reserved donors pending separate authorization.
 4. Consider new neuroblastoma cohorts, osteosarcoma, larger open-weight models, active learning and multimodal evidence only where they address a specific remaining question.
 5. Package reviewed source and synthetic examples, verify data and model licenses, then prepare an anonymized IEEE manuscript for [ICMLA 2027](https://www.icmla-conference.org/icmla27/). Recheck requirements before submission.
 
