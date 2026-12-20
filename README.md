@@ -2,7 +2,11 @@
 
 **Working title — Can a 4B Language Model Reproduce Reference-Based Single-Cell Annotation in Pediatric Cancer?**
 
-**Status — Research plan, 19 December 2026.** Target the ICMLA main conference regular paper. Only the historical neuroblastoma study has results. The pilot design below is a proposal for approval. No new experiments, GPU purchases or conference submissions are authorized by this document.
+**[Current implementation record and remaining work](docs/IMPLEMENTATION.md)**
+
+The feasibility pilot is complete. Phase 2 has reached offline prompt validation. The original planning brief below is preserved for context.
+
+**Original plan — 19 December 2026.** Target the ICMLA main conference regular paper. At the time of this brief, only the historical neuroblastoma study had results. The pilot design below was a proposal for approval. No new experiments, GPU purchases or conference submissions are authorized by this document.
 
 ## 1. Research direction
 
