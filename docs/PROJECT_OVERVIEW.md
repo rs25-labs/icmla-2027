@@ -125,6 +125,8 @@ Training uses donor-held-out scores. All 55 training accepts matched their compu
 
 ## Remaining research and publication work
 
+Next up is the [four-donor evaluation plan](FOUR_DONOR_EVALUATION.md). Execution is pending.
+
 1. Replicate calibration on independent donors and compare SLM decisions with direct centroid, neighbor and marker rules under equal review budgets. Report paired changes, donor effects, failure modes and risk versus coverage.
 2. Investigate systematic errors by lineage, capture method, marker availability and donor. Check atlas overlap and obtain independent evidence for unresolved cases where possible. Record unresolved outcomes explicitly.
 3. Evaluate the frozen comparison without changing thresholds. Repeat any selected training recipe across seeds and measure end-to-end compute, including reference setup, retrieval and fallback. Preserve the four reserved donors pending separate authorization.
