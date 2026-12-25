@@ -2,9 +2,9 @@
 
 **Working title — Can a 4B Language Model Reproduce Reference-Based Single-Cell Annotation in Pediatric Cancer?**
 
-**[Project overview and latest results](docs/PROJECT_OVERVIEW.md)** · [Implementation through prompt validation](docs/IMPLEMENTATION.md)
+**[Master Research PRD and Experimental Plan](docs/MASTER_RESEARCH_PRD.md)** · [Project overview](docs/PROJECT_OVERVIEW.md) · [Implementation](docs/IMPLEMENTATION.md)
 
-The feasibility pilot, development inference, corrected probability scoring and donor-grouped calibration are complete. The [combined policy](docs/combined-v1.json) is frozen for the four-donor evaluation. The original planning brief below is preserved for context.
+The internal and external neuroblastoma evaluations are complete for [combined-v1](docs/combined-v1.json). The next planned comparison uses locked retrieval-only predictions. The original planning brief below is preserved for context.
 
 **Original plan — 19 December 2026.** Target the ICMLA main conference regular paper. At the time of this brief, only the historical neuroblastoma study had results. The pilot design below was a proposal for approval. No new experiments, GPU purchases or conference submissions are authorized by this document.
 
