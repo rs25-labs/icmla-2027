@@ -6,7 +6,7 @@
 
 **Current position.** [Phase 2 gate P2-G1](P2-G1.md) is complete. Retrieval matched 319/367 external targets versus 287/367 for Nemotron. Both routed methods produced 179 mapped matches at 190 accepts.
 
-**Next action after approval.** Repeat the same comparison with Gemma 3 4B IT and Gemma 4 31B IT under P3-G1. Preserve the current solution through this comparison.
+**Next action after approval.** Repeat the same comparison with the five Gemma 4 and MedGemma 2 checkpoints under P3-G1. Preserve the current solution through this comparison.
 
 This document supersedes the [earlier checklist](icmla_2027_experimental_checklist.md) for sequencing, model choices and status. It preserves the [original evaluation protocol](FOUR_DONOR_EVALUATION.md) and [frozen configuration](combined-v1.json). Proposed experiments, spending, dataset access and submission require separate authorization.
 
@@ -112,18 +112,29 @@ An archived automated audit of 159 internal responses found 270/305 supporting a
 
 Retain logistic regression as a supervised feasibility comparator. A matched rerun would need identical splits, vocabulary and features. The pilot does not establish noninferiority. If retrieval wins, report the negative result and evaluate whether selective escalation or better evidence presentation merits a separate study.
 
-## Phase 3 · Four-model comparison and computational efficiency
+## Phase 3 · Six-model comparison and computational efficiency
 
-The planned roster follows the latest model matrix. It replaces earlier alternatives in the checklist. Only the Nemotron checkpoint is frozen. Confirm exact revisions, licenses, tokenizer behavior, memory fit and access before scheduling the other models.
+**Gate P3-G1 · planned.** Preserve the [P2-G1](P2-G1.md) solution and compare six instruction-following checkpoints on the same 437 blinded HTAN–CHOP packets. This roster supersedes Gemma 3 4B and Qwen3 32B. Only Nemotron has run. Reuse its locked outputs. Pin the other revisions and check access and license conditions before scheduling.
 
-| Model | Size class | Role |
-|---|---:|---|
-| NVIDIA Nemotron 3 Nano 4B BF16 | 4B | Frozen reference and reuse anchor |
-| Gemma 3 4B instruction-tuned | 4B | Second compact architecture |
-| Qwen3 32B | 32B | Larger open-weight comparison |
-| Gemma 4 31B instruction-tuned | 31B | Larger Gemma-family comparison |
+| Model and checkpoint | Design | Planned BF16 GPU | Hours per 437 | Compute units | USD equivalent |
+|---|---|---|---:|---:|---:|
+| [Nemotron 3 Nano 4B](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Nano-4B-BF16) | Frozen comparator | L4 24 GB | 0.97 measured generation | ~1.9 | ~$0.19 historical estimate, $0 new |
+| [Gemma 4 E4B IT](https://huggingface.co/google/gemma-4-E4B-it) | General, 4B effective | A100 40 GB | 1–2 | 7–14 | $0.70–1.40 |
+| [MedGemma 2 E4B IT](https://huggingface.co/google/medgemma-2-E4B-it) | Medical, 4B effective | A100 40 GB | 1–2 | 7–14 | $0.70–1.40 |
+| [Gemma 4 26B A4B IT](https://huggingface.co/google/gemma-4-26B-A4B-it) | General, mixture of experts | A100 80 GB | 1.5–3 | 13.5–27 | $1.35–2.70 |
+| [MedGemma 2 26B A4B IT](https://huggingface.co/google/medgemma-2-26B-A4B-it) | Medical, mixture of experts | A100 80 GB | 1.5–3 | 13.5–27 | $1.35–2.70 |
+| [Gemma 4 31B IT](https://huggingface.co/google/gemma-4-31B-it) | General, dense | A100 80 GB | 2–4 | 18–36 | $1.80–3.60 |
+| **Five new passes** | **2,185 generations** | **Sequential** | **7–14** | **59–118** | **$5.90–11.80** |
 
-- Start with development compatibility and cost estimates. Plan A4–A6 for each model, twelve model/input combinations before reuse. A1–A3 are shared. Derive A7–A8 from A6, with training predictions for each model's calibration. No fine-tuning in the primary comparison.
+**Primary contrasts.** Compare each [MedGemma 2](https://developers.google.com/health-ai-developer-foundations/medgemma/model-card) checkpoint with its general Gemma 4 counterpart at the same architecture and precision. Prioritize the 26B pair, then E4B. Use 31B as a dense capacity comparison and Nemotron as the existing anchor. Assess whether specialization improves paired agreement, reduces endothelial abstentions and recovers myeloid calls without increasing outside accepts. Training recipes can differ beyond medical data. A comparison across sizes also changes architecture.
+
+**Memory assumptions.** These are conservative targets for one text prompt at a time, not measured minimums. E4B has roughly 8B parameters with embeddings, so plan around 16 GB of BF16 weights plus cache and runtime overhead. L4 may fit with efficient kernels. The 26B models activate roughly 4B parameters per token but still need roughly 52 GB for resident BF16 weights. The dense model needs roughly 62 GB before overhead. Verify actual GPU VRAM at allocation. High host RAM does not imply 80 GB VRAM. If only a 40 GB A100 is assigned for a large model, reprice a suitable G4 or defer. Do not silently change precision.
+
+**Budget assumptions.** One A6 pass per new checkpoint, including constrained decoding and branch scoring, using 5,474–7,155 Nemotron input tokens as a workload reference. Nemotron took 3,502 seconds. New times are planning scenarios of roughly 8–16, 12–25 and 16–33 seconds per cluster respectively, without measured Gemma throughput. Use [reported Colab rates](https://fastero.com/blog/colab-compute-units) rounded to 1.94, 7 and 9 units per hour for L4, A100 40 GB and A100 80 GB. Assume US [pay-as-you-go](https://colab.research.google.com/signup) at $9.99 per 100 units. Figures value credits consumed. Purchases are in packs. Check the live rate, availability and remaining credits before execution.
+
+**Additional work.** A7–A8 require 71 training predictions per new checkpoint for calibration, 355 more generations. At proportional throughput the five passes plus calibration cost about 69–137 units ($6.90–13.70). Allow 25% extra for startup, downloads and idle time, giving a planning allowance of roughly 86–172 units ($8.60–17.20). This excludes A4/A5, separate development runs and retries. Revise after an approved timing sample. These estimates are not spending authorization.
+
+- Start with development compatibility and cost estimates. Plan A4–A6 for each model, eighteen model/input combinations before reuse. A1–A3 are shared. Derive A7–A8 from A6, with training predictions for each model's calibration. No fine-tuning in the primary comparison.
 - Use the same evidence order and semantics, greedy constrained decoding, disabled thinking where supported, 384 output tokens and a common context budget. Use native chat templates. Rebuild legal token paths per tokenizer and verify exact label round trips. Log any unavoidable differences. Never silently truncate evidence.
 - Prefer matched BF16 inference. Quote hardware and cost before committing resources. Treat quantization, sharding changes and alternative decoding as separate conditions. Record GPU type, peak memory, cold start, retrieval time, latency distribution, token counts, failures and cost per 100 clusters and per accepted mapped match.
 - Compare each model with A3 and frozen Nemotron using paired donors. Size, architecture and pretraining vary together. Avoid a causal claim about parameter count. Choose a primary model using development evidence and operational constraints before opening a fresh holdout.
