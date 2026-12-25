@@ -4,9 +4,9 @@
 
 **Research question.** When does a small language model improve single-cell annotation over direct use of the same reference evidence, and what does that improvement cost?
 
-**Current position.** The frozen solution has been evaluated on two neuroblastoma cohorts. Direct retrieval matched more internal reference labels. The external comparison is still open. The first decision is whether the language model improves annotation, selective acceptance, or evidence interpretation enough to justify its compute cost.
+**Current position.** [Phase 2 gate P2-G1](P2-G1.md) is complete. Retrieval matched 319/367 external targets versus 287/367 for Nemotron. Both routed methods produced 179 mapped matches at 190 accepts.
 
-**Next action after approval.** Score the previously locked HTAN–CHOP retrieval predictions against the same targets as Nemotron. This requires no new generation. Publish paired results before expanding the model comparison.
+**Next action after approval.** Repeat the same comparison with Gemma 3 4B IT and Gemma 4 31B IT under P3-G1. Preserve the current solution through this comparison.
 
 This document supersedes the [earlier checklist](icmla_2027_experimental_checklist.md) for sequencing, model choices and status. It preserves the [original evaluation protocol](FOUR_DONOR_EVALUATION.md) and [frozen configuration](combined-v1.json). Proposed experiments, spending, dataset access and submission require separate authorization.
 
@@ -82,7 +82,7 @@ The score weights are 30% constrained model probability, 25% centroid, 20% neigh
 
 Saved local baseline reports show the deterministic composite matched 70/71 training cases, 11/11 development targets and 54/54 internal targets. Corresponding Nemotron results were 67/71, 10/11 and 50/54. On the internal holdout the routed composite accepted 48/67 with 42 supported matches and six unverified accepts. The solution accepted 43/67 with 39 supported matches and four unverified accepts. Shared atlas evidence may favor retrieval here.
 
-The locked external composite routed 207 accepts, 229 reviews and one abstention. Its external agreement is pending. **Do not interpret a higher accept count as higher accuracy.** Verify the existing baseline lock before joining labels. Expected SHA-256 for the private baseline file is `4e0402b77f7e13a9a6bd8649a67217ed376e307b19b110e2a55d177293a170b1`.
+The locked external composite routed 207 accepts, 229 reviews and one abstention. It matched 194/195 mapped accepts. See [P2-G1](P2-G1.md) for the equal-budget analysis. **Do not interpret a higher accept count as higher accuracy.** Verify the existing baseline lock before joining labels. Expected SHA-256 for the private baseline file is `4e0402b77f7e13a9a6bd8649a67217ed376e307b19b110e2a55d177293a170b1`.
 
 An archived automated audit of 159 internal responses found 270/305 supporting and 232/236 conflicting citations consistent with the evidence rules. Supporting citation consistency fell to 106/133 on the internal holdout. All 159 responses reported uncertainty, so that binary signal alone could not distinguish errors. These checks assess evidence consistency, not human usefulness.
 
@@ -92,10 +92,10 @@ An archived automated audit of 159 internal responses found 270/305 supporting a
 
 | ID | Arm | What changes | Decisive comparison | Execution status |
 |---|---|---|---|---|
-| A1 | Marker only | Select highest weighted marker overlap | Value of marker evidence alone | Internal complete, external locked |
-| A2 | Neighbor only | Top-20 vote with frozen tie handling | Local atlas evidence versus A1 | Internal complete, external locked |
-| A2c | Centroid only | Highest fine centroid cosine | Profile similarity versus A2 | Internal complete, external locked |
-| A3 | Retrieval composite | Maximize (0.25 centroid + 0.20 neighbor + 0.25 marker) / 0.70 on normalized evidence | Principal non-generative comparator | Internal complete, external locked |
+| A1 | Marker only | Select highest weighted marker overlap | Value of marker evidence alone | Scored · [P2-G1](P2-G1.md) |
+| A2 | Neighbor only | Top-20 vote with frozen tie handling | Local atlas evidence versus A1 | Scored · [P2-G1](P2-G1.md) |
+| A2c | Centroid only | Highest fine centroid cosine | Profile similarity versus A2 | Scored · [P2-G1](P2-G1.md) |
+| A3 | Retrieval composite | Maximize (0.25 centroid + 0.20 neighbor + 0.25 marker) / 0.70 on normalized evidence | Principal non-generative comparator | Scored · [P2-G1](P2-G1.md) |
 | A4 | Model + ranked genes | Top 50 gene names only | Minimal model input | Development variant exists, check parity |
 | A5 | Model + structured expression | Add QC, detection, enrichment and panel values, omit atlas evidence | A5 − A4 isolates structured context | Planned |
 | A6 | Model + structured expression + retrieval | Add atlas candidates, marker overlap, neighbors and conflict diagnostics | A6 − A5 isolates retrieval. A6 versus A3 tests the decision maker. | Frozen 4B responses exist |
@@ -157,7 +157,7 @@ Prespecify the primary model, budget, endpoints, practical improvement and accep
 
 | Proposed milestone | Required output |
 |---|---|
-| January 2027 | Close locked baseline comparison, agree on estimands and freeze ablation specifications |
+| January 2027 | Review P2-G1, agree on estimands and freeze ablation specifications |
 | February | Finish approved model comparisons, cost accounting and evidence audit |
 | March | Complete the osteosarcoma feasibility decision and approved transfer evaluation |
 | April | Freeze tables, figures, limitations, release package and full draft |
